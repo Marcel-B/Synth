@@ -141,9 +141,11 @@ jobs:
       - name: Archive
         run: |
           # No API key here: the archive signs nothing with the team (see the top), so it needs no profiles either.
+          # Xcode's build data (1.8 GB) lies in the temp folder and goes with the run; ccache keeps the objects.
           # $TONWERK_ARCHIVE_SIGNING is split into its settings on purpose.
           # shellcheck disable=SC2086
           xcodebuild -project build-store/TonwerkSynth.xcodeproj -scheme Tonwerk -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
             -destination "$TONWERK_DESTINATION" -archivePath "$RUNNER_TEMP/Tonwerk.xcarchive" \
             $TONWERK_ARCHIVE_SIGNING archive > "$RUNNER_TEMP/archive.log" 2>&1 \
             || { grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -50; tail -100 "$RUNNER_TEMP/archive.log"; exit 1; }
@@ -189,6 +191,12 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Tonwerk.xcarchive" -exportOptionsPlist "$options" \
             -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      # The temp folder goes with the run; crash reports need the dSYMs in the archive.
+      - name: Keep the archive
+        run: |
+          if command -v xcode-ci >/dev/null; then
+            xcode-ci archiv "$RUNNER_TEMP/Tonwerk.xcarchive" "Tonwerk ${{ matrix.platform }} $TONWERK_VERSION ($TONWERK_BUILD_NUMBER)"
+          fi
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
