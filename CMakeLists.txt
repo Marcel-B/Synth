@@ -216,7 +216,7 @@ set(CHROME_GLITCH_SOURCES
     glitch/src/GlitchProcessor.cpp
     common/EffectPresets.cpp)
 
-target_sources(ChromeGlitch PRIVATE ${CHROME_GLITCH_SOURCES} common/Language.cpp common/English.cpp)
+target_sources(ChromeGlitch PRIVATE ${CHROME_GLITCH_SOURCES} common/Language.cpp common/English.cpp common/Spoken.cpp)
 target_include_directories(ChromeGlitch PRIVATE common)
 target_compile_definitions(ChromeGlitch PUBLIC ${TONWERK_DEFINITIONS})
 target_link_libraries(ChromeGlitch
