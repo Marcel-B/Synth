@@ -7,6 +7,7 @@
 #include <juce_core/juce_core.h>
 
 #include <set>
+#include <thread>
 
 using namespace tonwerkrig;
 
@@ -97,6 +98,19 @@ float differenceOf(const juce::AudioBuffer<float>& a, const juce::AudioBuffer<fl
         for (int i = 0; i + shift < a.getNumSamples() && i < b.getNumSamples(); ++i)
             worst = std::max(worst, std::abs(a.getSample(c, i + shift) - b.getSample(c, i)));
     return worst;
+}
+
+/** The editor of the plugin inside that `component`, the rig's editor or its frame, shows. */
+juce::AudioProcessorEditor* shownInside(juce::Component& component, const juce::AudioProcessor& rig)
+{
+    for (auto* child : component.getChildren())
+    {
+        if (auto* editor = dynamic_cast<juce::AudioProcessorEditor*>(child); editor != nullptr && &editor->processor != &rig)
+            return editor;
+        if (auto* found = shownInside(*child, rig))
+            return found;
+    }
+    return nullptr;
 }
 
 int programIndex(juce::AudioProcessor& processor, const juce::String& name)
@@ -308,6 +322,45 @@ public:
             rig.moveEffect(0, 1);
             expectEquals(rig.effectKind(0), second);
             expectEquals(rig.effectKind(1), first);
+        }
+
+        beginTest("A program chosen on another thread changes the sound at once and the editor on the message thread");
+        {
+            // An AUv3's host sets the preset and the state over XPC, on a thread where macOS ends a plugin that touches
+            // its window.
+            RigProcessor rig;
+            rig.setCurrentProgram(0);
+            int other = 0;
+            while (juce::String(factoryRigs()[(std::size_t) other].instrument) == rig.instrumentKind())
+                ++other;
+            juce::MemoryBlock first;
+            rig.getStateInformation(first);
+            std::unique_ptr<juce::AudioProcessorEditor> editor(rig.createEditor());
+            auto* shown = shownInside(*editor, rig);
+            expect(shown != nullptr && &shown->processor == rig.instrument());
+            const auto bounds = editor->getBounds();
+
+            std::thread([&] { rig.setCurrentProgram(other); }).join();
+            expectEquals(rig.instrumentKind(), juce::String(factoryRigs()[(std::size_t) other].instrument));
+            expect(shownInside(*editor, rig) == shown, "the other thread changed the editor");
+            expect(editor->getBounds() == bounds);
+            // What the editor still shows is still there.
+            expect(shown != nullptr && &shown->processor != rig.instrument() && shown->processor.getName().isNotEmpty());
+            expect(peakOf(render(rig, kPhrase, 1.0), 0) > 0.001f);
+
+            rig.handleUpdateNowIfNeeded();
+            shown = shownInside(*editor, rig);
+            expect(shown != nullptr && &shown->processor == rig.instrument());
+
+            // The state likewise, twice before the editor gets to it.
+            std::thread([&] {
+                rig.setStateInformation(first.getData(), (int) first.getSize());
+                rig.setStateInformation(first.getData(), (int) first.getSize());
+            }).join();
+            expect(shownInside(*editor, rig) == shown, "the other thread changed the editor");
+            rig.handleUpdateNowIfNeeded();
+            shown = shownInside(*editor, rig);
+            expect(shown != nullptr && &shown->processor == rig.instrument());
         }
 
         beginTest("The editor shows the chain and the chosen plugin");
