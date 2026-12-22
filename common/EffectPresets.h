@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Spoken.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -62,8 +64,8 @@ private:
     juce::AudioProcessor& processor;
     EffectPrograms& programs;
     std::vector<int> menu;
-    juce::ComboBox box;
-    juce::TextButton previous { "<" }, next { ">" };
+    SoundMenu box;
+    StepButton previous { "<" }, next { ">" };
     juce::String shown;
 };
 } // namespace tonwerkui

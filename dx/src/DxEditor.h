@@ -2,6 +2,7 @@
 
 #include "DxProcessor.h"
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -165,9 +166,9 @@ private:
     DxProcessor& processor;
     tonwerkui::LookAndFeel lookAndFeel;
 
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" };
-    juce::TextButton next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" };
+    tonwerkui::StepButton next { ">" };
     juce::TextButton sysexButton;
     juce::Label message;
 
@@ -178,7 +179,7 @@ private:
     std::array<std::unique_ptr<OperatorSection>, kOperators> details;
     int selected = 0;
 
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     tonwerkui::ScopeView scope;
     std::unique_ptr<juce::FileChooser> chooser;
     std::vector<NamedDxPatch> menuPatches;

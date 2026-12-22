@@ -98,8 +98,8 @@ private:
 
     GrooveProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
     Section sequencer, master;
     StepGrid grid;
     MachinePanel machines;

@@ -47,6 +47,7 @@ RigProcessor::RigProcessor() : AudioProcessor(BusesProperties().withOutput("Outp
 
 RigProcessor::~RigProcessor()
 {
+    cancelPendingUpdate();
     // The inner editors belong to the rig's editor, which the host deletes first.
     listener = nullptr;
 }
@@ -63,7 +64,10 @@ double RigProcessor::getTailLengthSeconds() const
     return 20.0;
 }
 
-bool RigProcessor::hasTracks() const { return instrumentId == kTracksInstrument; }
+bool RigProcessor::hasTracks() const
+{
+    return reading([this] { return instrumentId == kTracksInstrument; });
+}
 
 juce::String RigProcessor::sourceName(int source)
 {
@@ -81,6 +85,7 @@ void RigProcessor::prepare(juce::AudioProcessor& processor)
 void RigProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     {
+        const juce::ScopedLock holdContents(contents);
         const juce::SpinLock::ScopedLockType hold(lock);
         rate = sampleRate;
         blockSize = std::max(1, samplesPerBlock);
@@ -170,29 +175,59 @@ void RigProcessor::rebuild()
 template <typename Edit>
 void RigProcessor::change(Edit&& edit)
 {
-    if (listener != nullptr)
+    // Off the message thread the editor must not be touched, not even for its size: AppKit ends the plugin for it. Nor
+    // may this thread wait for the message thread, which may be waiting for the host.
+    const bool onMessageThread = juce::MessageManager::existsAndIsCurrentThread();
+    if (onMessageThread && listener != nullptr)
         listener->rigWillChange();
-    // Replaced processors are deleted after the lock is given back.
+    // Replaced processors are deleted after the locks are given back.
     std::vector<std::unique_ptr<juce::AudioProcessor>> retired;
     {
-        const juce::SpinLock::ScopedLockType hold(lock);
-        edit(retired);
-        rebuild();
+        const juce::ScopedLock holdContents(contents);
+        {
+            const juce::SpinLock::ScopedLockType hold(lock);
+            edit(retired);
+            rebuild();
+        }
+        if (! onMessageThread)
+            for (auto& processor : retired)
+                if (processor != nullptr)
+                    replaced.push_back(std::move(processor));
     }
     retired.clear();
     updateLatency();
-    if (listener != nullptr)
+    if (! onMessageThread)
+        triggerAsyncUpdate();
+    else if (listener != nullptr)
         listener->rigChanged();
     updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true));
 }
 
+void RigProcessor::handleAsyncUpdate()
+{
+    // Taken out first: what is replaced from here on may be what the editor is about to show, and waits for the next call.
+    std::vector<std::unique_ptr<juce::AudioProcessor>> retired;
+    {
+        const juce::ScopedLock hold(contents);
+        retired.swap(replaced);
+    }
+    if (listener != nullptr)
+    {
+        listener->rigWillChange();
+        listener->rigChanged();
+    }
+}
+
 void RigProcessor::updateLatency()
 {
-    int latency = instrumentProcessor != nullptr ? instrumentProcessor->getLatencySamples() : 0;
-    latency += delays[0].length;
-    for (const auto& slot : slots)
-        if (slot.processor != nullptr && slot.on && slot.source == 0)
-            latency += slot.processor->getLatencySamples();
+    const int latency = reading([this] {
+        int sum = instrumentProcessor != nullptr ? instrumentProcessor->getLatencySamples() : 0;
+        sum += delays[0].length;
+        for (const auto& slot : slots)
+            if (slot.processor != nullptr && slot.on && slot.source == 0)
+                sum += slot.processor->getLatencySamples();
+        return sum;
+    });
     setLatencySamples(latency);
 }
 
@@ -379,6 +414,7 @@ const juce::String RigProcessor::getProgramName(int index)
 
 void RigProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
+    const juce::ScopedLock hold(contents);
     juce::XmlElement root("TonwerkRig");
     root.setAttribute("instrument", instrumentId);
     root.setAttribute("presetName", name);

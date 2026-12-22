@@ -40,14 +40,28 @@ inline constexpr std::array<const char*, 4> kRigCategories { "Drums", "Bass", "F
  * can take a single track: the groovebox's output of that track is turned on, the track's effects run on it, and it
  * joins the rest before the effects on the whole. Paths of different latency are delayed to meet.
  *
- * Everything that changes what is inside (instrument, effects, sources, switches) happens on the message thread under
- * `lock`; the audio thread only tries the lock and plays silence for the block it misses. The rig has no host
- * parameters of its own (the inner plugins change with the rig); a host reaches the instrument by MIDI learn.
+ * Everything that changes what is inside (instrument, effects, sources, switches) happens under `lock`; the audio
+ * thread only tries the lock and plays silence for the block it misses. The user's changes come on the message thread,
+ * but a host may choose a program or restore a state on any other (an AUv3's come over XPC): the sound then changes at
+ * once, while the editor follows on the message thread, and what was replaced lives until the editor has let go of it.
+ * The rig has no host parameters of its own (the inner plugins change with the rig); a host reaches the instrument by
+ * MIDI learn.
  */
-class RigProcessor : public juce::AudioProcessor
+class RigProcessor : public juce::AudioProcessor, public juce::AsyncUpdater
 {
+    /** What `read` returns, read while nothing inside changes; before its first use, since its type is deduced. */
+    template <typename Read>
+    auto reading(Read&& read) const
+    {
+        const juce::ScopedLock hold(contents);
+        return read();
+    }
+
 public:
-    /** The editor, told before anything inside is replaced (so it lets go of the inner editors) and after. */
+    /**
+     * The editor, told on the message thread before anything inside is replaced (so it lets go of the inner editors) and
+     * after; both after the fact when another thread replaced it.
+     */
     struct Listener
     {
         virtual ~Listener() = default;
@@ -82,16 +96,16 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
-    // What is inside; message thread.
-    juce::String instrumentKind() const { return instrumentId; }
-    juce::AudioProcessor* instrument() const { return instrumentProcessor.get(); }
-    juce::String effectKind(int slot) const { return slots[(std::size_t) slot].kind; }
-    juce::AudioProcessor* effect(int slot) const { return slots[(std::size_t) slot].processor.get(); }
-    int sourceOf(int slot) const { return slots[(std::size_t) slot].source; }
-    bool isOn(int slot) const { return slots[(std::size_t) slot].on; }
+    // What is inside; message thread, where a processor returned lives at least until the next message.
+    juce::String instrumentKind() const { return reading([this] { return instrumentId; }); }
+    juce::AudioProcessor* instrument() const { return reading([this] { return instrumentProcessor.get(); }); }
+    juce::String effectKind(int slot) const { return reading([&] { return slots[(std::size_t) slot].kind; }); }
+    juce::AudioProcessor* effect(int slot) const { return reading([&] { return slots[(std::size_t) slot].processor.get(); }); }
+    int sourceOf(int slot) const { return reading([&] { return slots[(std::size_t) slot].source; }); }
+    bool isOn(int slot) const { return reading([&] { return slots[(std::size_t) slot].on; }); }
     /** Whether the instrument has tracks an effect can take one by one. */
     bool hasTracks() const;
-    juce::String presetName() const { return name; }
+    juce::String presetName() const { return reading([this] { return name; }); }
 
     void setInstrument(const juce::String& kind);
     /** An empty kind clears the slot. */
@@ -102,6 +116,8 @@ public:
     void moveEffect(int slot, int by);
 
     void setListener(Listener* l) { listener = l; }
+    /** Brings the editor up to date with what another thread changed. */
+    void handleAsyncUpdate() override;
 
     /** The name of a track source (1 to `kTrackSources`), as the groovebox names its outputs. */
     static juce::String sourceName(int source);
@@ -125,7 +141,7 @@ private:
         void process(juce::AudioBuffer<float>& buffer, int channel, int count);
     };
 
-    /** Runs `edit` with the editor told before and after, under the lock, then brings everything up to date. */
+    /** Runs `edit` under the locks and brings everything up to date, the editor told (see `Listener`). */
     template <typename Edit>
     void change(Edit&& edit);
     /** Bus layout, preparing what is new, delays and latency; under the lock. */
@@ -133,12 +149,16 @@ private:
     void prepare(juce::AudioProcessor& processor);
     /** Runs a slot's effect on the pair of `buffer`'s channels from `channel` on. */
     void runSlot(Slot& slot, juce::AudioBuffer<float>& buffer, int channel, int count);
-    /** The instrument's latency, the slowest track's and the effects' on the whole; message thread. */
+    /** The instrument's latency, the slowest track's and the effects' on the whole. */
     void updateLatency();
     void playPreset(const RigPreset& preset);
     static void chooseProgram(juce::AudioProcessor& processor, const juce::String& program);
 
+    /** Between the threads that change and read what is inside, never the audio thread; taken before `lock`. */
+    juce::CriticalSection contents;
     juce::SpinLock lock;
+    /** What another thread than the message thread replaced; the editor may still show it. Under `contents`. */
+    std::vector<std::unique_ptr<juce::AudioProcessor>> replaced;
     juce::String instrumentId;
     std::unique_ptr<juce::AudioProcessor> instrumentProcessor;
     bool instrumentPrepared = false;

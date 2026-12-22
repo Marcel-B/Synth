@@ -223,6 +223,7 @@ MachinePanel::MachinePanel(GrooveProcessor& processor) : synth(processor)
         if (all.getSelectedId() > 0)
             setAll(all.getSelectedId() - 1);
     };
+    tonwerkui::nameForReaders(all, tr("Alle") + ", " + tr("Maschine"), &allName);
     addAndMakeVisible(all);
     for (int t = 0; t < kTracks; ++t)
     {

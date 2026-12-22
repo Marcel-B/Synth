@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 #include "PhysicalProcessor.h"
 
@@ -71,14 +72,14 @@ private:
 
     PhysicalProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
     ResonatorSection resonator;
     Section exciter;
     Section body, tone, filter, env2;
     Section lfo1, lfo2;
     Section controllers, voice, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset;
     std::vector<int> menu;
 

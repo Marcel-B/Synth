@@ -26,6 +26,7 @@ enum MenuAction
 CurveView::CurveView(WobbleProcessor& p, Lane which) : processor(p), lane(which), curve(p.curve(which))
 {
     form.setTooltip(tr("Grundform wählen, umkehren oder spiegeln"));
+    form.setTitle(tonwerkui::spokenName(tr("Grundform"), lane == Lane::filter ? tr("FILTER-KURVE") : tr("VOLUME-KURVE")));
     form.onClick = [this] { showMenu(); };
     addAndMakeVisible(form);
     setRepaintsOnMouseActivity(false);

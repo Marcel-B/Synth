@@ -139,7 +139,11 @@ if(TONWERK_MAC_STORE)
 endif()
 
 # The Night City look the plugins share: colours, panels, knobs, the oscilloscope (common/).
-set(TONWERK_UI_SOURCES common/NightCity.cpp common/MidiLearn.cpp common/Language.cpp common/English.cpp)
+set(TONWERK_UI_SOURCES common/NightCity.cpp common/MidiLearn.cpp common/Language.cpp common/English.cpp common/Keyboard.cpp
+    common/Spoken.cpp)
+if(IOS)
+    list(APPEND TONWERK_UI_SOURCES common/DirectTouch.mm)
+endif()
 
 set(TONWERK_SOURCES
     src/dsp/Defaults.cpp
@@ -212,7 +216,7 @@ set(CHROME_GLITCH_SOURCES
     glitch/src/GlitchProcessor.cpp
     common/EffectPresets.cpp)
 
-target_sources(ChromeGlitch PRIVATE ${CHROME_GLITCH_SOURCES} common/Language.cpp common/English.cpp)
+target_sources(ChromeGlitch PRIVATE ${CHROME_GLITCH_SOURCES} common/Language.cpp common/English.cpp common/Spoken.cpp)
 target_include_directories(ChromeGlitch PRIVATE common)
 target_compile_definitions(ChromeGlitch PUBLIC ${TONWERK_DEFINITIONS})
 target_link_libraries(ChromeGlitch

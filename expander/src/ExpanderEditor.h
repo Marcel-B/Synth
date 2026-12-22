@@ -2,6 +2,7 @@
 
 #include "Compact.h"
 #include "ExpanderProcessor.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -72,15 +73,16 @@ private:
 
     ExpanderProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" }, hardwareSheet { tonwerkui::tr("Hardware-Blatt") };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
+    juce::TextButton hardwareSheet { tonwerkui::tr("Hardware-Blatt") };
     std::unique_ptr<juce::FileChooser> chooser;
     tonwerkui::ScopeView scope;
     Section osc1, osc2;
     FilterSection filter;
     Section filterEnvelope, ampEnvelope;
     Section lfo, voices, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset, shownCaption;
     std::vector<int> menu;
 

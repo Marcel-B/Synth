@@ -108,8 +108,10 @@ void GlitchLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     g.drawLine({ centre.getPointOnCircumference(radius * 0.25f, angle), tip }, 2.0f);
 }
 
-Control::Control(juce::AudioProcessorValueTreeState& state, const juce::String& parameterId, const juce::String& label)
+Control::Control(juce::AudioProcessorValueTreeState& state, const juce::String& parameterId, const juce::String& label,
+                 const juce::String& panel)
 {
+    const auto spoken = tonwerkui::spokenName(label, panel);
     name.setText(label, juce::dontSendNotification);
     name.setJustificationType(juce::Justification::centred);
     name.setFont(juce::FontOptions(13.0f));
@@ -120,6 +122,7 @@ Control::Control(juce::AudioProcessorValueTreeState& state, const juce::String& 
     if (dynamic_cast<juce::AudioParameterBool*>(parameter) != nullptr)
     {
         toggle = std::make_unique<juce::ToggleButton>(tr("an"));
+        tonwerkui::nameForReaders(*toggle, tonwerkui::spokenName(label + " " + tr("an"), panel), &name);
         addAndMakeVisible(*toggle);
         toggleAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(state, parameterId, *toggle);
     }
@@ -128,17 +131,19 @@ Control::Control(juce::AudioProcessorValueTreeState& state, const juce::String& 
         menu = std::make_unique<juce::ComboBox>();
         for (int i = 0; i < choice->choices.size(); ++i)
             menu->addItem(retranslate(choice->choices[i]), i + 1);
+        tonwerkui::nameForReaders(*menu, spoken, &name);
         addAndMakeVisible(*menu);
         menuAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(state, parameterId, *menu);
     }
     else
     {
-        slider = std::make_unique<juce::Slider>(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow);
+        slider = std::make_unique<tonwerkui::SpokenSlider>(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow);
         slider->setTextBoxStyle(juce::Slider::TextBoxBelow, false, kSlot - 8, 18);
         // Set on the slider itself: its value box is made before the editor's look and feel is in place.
         slider->setColour(juce::Slider::textBoxTextColourId, kCyan);
         slider->setColour(juce::Slider::textBoxOutlineColourId, kCyan.withAlpha(0.25f));
         slider->setColour(juce::Slider::textBoxBackgroundColourId, kScreen);
+        tonwerkui::nameForReaders(*slider, spoken, &name);
         addAndMakeVisible(*slider);
         sliderAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(state, parameterId, *slider);
     }
@@ -162,7 +167,7 @@ Section::Section(juce::AudioProcessorValueTreeState& state, const juce::String& 
 {
     for (const auto& [id, label] : items)
     {
-        controls.push_back(std::make_unique<Control>(state, id, tr(label)));
+        controls.push_back(std::make_unique<Control>(state, id, tr(label), title));
         addAndMakeVisible(*controls.back());
     }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 #include "PluginProcessor.h"
 
@@ -116,7 +117,7 @@ private:
     juce::TextButton analogButton { "Analog" };
     juce::TextButton fmButton { "FM" };
     std::unique_ptr<juce::ParameterAttachment> engineAttachment;
-    juce::ComboBox presets;
+    tonwerkui::SoundMenu presets;
     juce::TextButton tonwerkButton;
     juce::TextButton importButton;
     juce::TextButton exportButton;
@@ -131,7 +132,7 @@ private:
     std::vector<std::pair<EnvelopeView*, int>> operatorViews;
     AlgorithmSection* algorithmSection = nullptr;
 
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     ScopeView scope;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Array<PresetLibrary::Preset> menuPresets;

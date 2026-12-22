@@ -2,6 +2,7 @@
 
 #include "BassProcessor.h"
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -85,14 +86,14 @@ private:
 
     BassProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
     tonwerkui::ScopeView scope;
     DisplaySection<WaveView> oscillator;
     DisplaySection<ResponseView> filter;
     Section accent, envelope, output;
     Section lfo, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset, shownCaption;
     std::vector<int> menu;
 

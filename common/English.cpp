@@ -12,6 +12,16 @@ const std::vector<Entry>& entries()
         // Shared: the bar above an editor in a host.
         { "Voriger Klang", "Previous sound" },
         { "Nächster Klang", "Next sound" },
+        // Shared: names only a screen reader speaks (the on-screen keyboard, the app's buttons with signs).
+        { "Klaviatur", "Keyboard" },
+        { "Plugin wählen", "Choose plugin" },
+        { "ausgewählt", "selected" },
+        { "Klang wählen", "Choose sound" },
+        { "Seite in", "page in" },
+        { "Seite|Reiter", "page" },
+        { "Klänge", "Sounds" },
+        { "Einstellungen", "Settings" },
+        { "Oktave höher", "Octave up" },
         { "CC lernen …", "Learning CC …" },
         { "Lernen abbrechen", "Cancel learning" },
         { "MIDI lernen (nächster Controller)", "MIDI learn (next controller)" },
