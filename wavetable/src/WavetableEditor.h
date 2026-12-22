@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 #include "WavetableProcessor.h"
 
@@ -102,7 +103,7 @@ private:
     Section env1, env2, env3, macros;
     Section lfo1, lfo2, voice;
     MatrixSection matrix;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset;
     /** The program numbers in the order the menu shows them. */
     std::vector<int> menu;

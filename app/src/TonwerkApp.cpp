@@ -1,4 +1,5 @@
 #include "Catalogue.h"
+#include "Keyboard.h"
 #include "Language.h"
 #include "NightCity.h"
 #include "Platform.h"
@@ -1158,6 +1159,16 @@ private:
         shownLanguage = tonwerkui::language();
         showKeyboard.setButtonText(tonwerkui::tr("Tasten"));
         input.setButtonText(tonwerkui::tr("Eingang"));
+        // The buttons with signs have no text, and VoiceOver passes over a button without a name.
+        railPicker.setTitle(tonwerkui::tr("Plugin wählen"));
+        showSounds.setTitle(tonwerkui::tr("Klänge"));
+        previousSound.setTitle(tonwerkui::tr("Voriger Klang"));
+        nextSound.setTitle(tonwerkui::tr("Nächster Klang"));
+        railKeys.setTitle(tonwerkui::tr("Tasten"));
+        showScope.setTitle(tonwerkui::tr("Oszilloskop"));
+        setup.setTitle(tonwerkui::tr("Einstellungen"));
+        octaveDown.setTitle(tonwerkui::tr("Oktave tiefer"));
+        octaveUp.setTitle(tonwerkui::tr("Oktave höher"));
         scope.repaint();
     }
 
@@ -1233,7 +1244,7 @@ private:
     bool plays = true;
     juce::TextButton bluetooth;
     juce::MidiKeyboardState keys;
-    juce::MidiKeyboardComponent keyboard { keys, juce::MidiKeyboardComponent::horizontalKeyboard };
+    tonwerkui::Keyboard keyboard { keys, juce::MidiKeyboardComponent::horizontalKeyboard };
     IconButton octaveDown { IconButton::Icon::minus }, octaveUp { IconButton::Icon::plus };
     tonwerkui::ScopeView scope { audio.scope };
     EditorFrame frame;

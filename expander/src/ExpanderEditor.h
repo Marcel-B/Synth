@@ -2,6 +2,7 @@
 
 #include "Compact.h"
 #include "ExpanderProcessor.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -80,7 +81,7 @@ private:
     FilterSection filter;
     Section filterEnvelope, ampEnvelope;
     Section lfo, voices, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset, shownCaption;
     std::vector<int> menu;
 

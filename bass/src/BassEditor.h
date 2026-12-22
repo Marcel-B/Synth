@@ -2,6 +2,7 @@
 
 #include "BassProcessor.h"
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -92,7 +93,7 @@ private:
     DisplaySection<ResponseView> filter;
     Section accent, envelope, output;
     Section lfo, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset, shownCaption;
     std::vector<int> menu;
 

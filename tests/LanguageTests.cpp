@@ -33,6 +33,7 @@
 #include "LfoProcessor.h"
 #include "GlitchProcessor.h"
 #include "English.h"
+#include "Keyboard.h"
 #include "Language.h"
 #include "Platform.h"
 #include "WavetableProcessor.h"
@@ -75,6 +76,16 @@ void collectTexts(juce::Component& root, juce::StringArray& texts)
         texts.add(tip->getTooltip());
     for (auto* child : root.getChildren())
         collectTexts(*child, texts);
+}
+
+juce::MidiKeyboardComponent* findKeyboard(juce::Component& root)
+{
+    if (auto* keyboard = dynamic_cast<juce::MidiKeyboardComponent*>(&root))
+        return keyboard;
+    for (auto* child : root.getChildren())
+        if (auto* found = findKeyboard(*child))
+            return found;
+    return nullptr;
 }
 
 using Make = std::function<std::unique_ptr<juce::AudioProcessor>()>;
@@ -235,6 +246,34 @@ public:
                     expect(word.isEmpty(), juce::String(plugin) + ": \"" + word + "\" untranslated in " + text);
                 }
         }
+
+        beginTest("Every editor's keyboard has a name for screen readers, unless it is cut off");
+        int keyboards = 0;
+        for (const auto& [plugin, make] : plugins())
+        {
+            const auto processor = make();
+            if (! processor->hasEditor())
+                continue;
+            std::unique_ptr<juce::AudioProcessorEditor> editor(processor->createEditor());
+            auto* found = findKeyboard(*editor);
+            if (found == nullptr)
+                continue;
+            ++keyboards;
+            auto* keyboard = dynamic_cast<tonwerkui::Keyboard*>(found);
+            expect(keyboard != nullptr, juce::String(plugin) + ": a keyboard VoiceOver does not find");
+            if (keyboard == nullptr)
+                continue;
+            const auto handler = keyboard->createAccessibilityHandler();
+            expectEquals(handler->getTitle(), tonwerkui::tr("Klaviatur"));
+            expect(! handler->isIgnored(), juce::String(plugin) + ": its keyboard is hidden");
+            // As the app shows it: only what lies above the keyboard.
+            juce::Component window;
+            const auto top = editor->getLocalArea(keyboard, keyboard->getLocalBounds()).getY();
+            window.setSize(editor->getWidth(), top);
+            window.addAndMakeVisible(*editor);
+            expect(handler->isIgnored(), juce::String(plugin) + ": its cut off keyboard is still there");
+        }
+        expect(keyboards >= 11, "only " + juce::String(keyboards) + " keyboards found");
 
         for (const auto& [plugin, make] : plugins())
         {

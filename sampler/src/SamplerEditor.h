@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Keyboard.h"
 #include "NightCity.h"
 #include "SamplerProcessor.h"
 
@@ -74,7 +75,7 @@ private:
     Section loop, slices, voice;
     Section filter, amp;
     Section lfo, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset;
     std::vector<int> menu;
 

@@ -2,6 +2,7 @@
 
 #include "Compact.h"
 #include "NeuroProcessor.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -39,7 +40,7 @@ private:
     Section oscillator, fm, filter;
     Section ampEnvelope, modEnvelope, output;
     Section lfo, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset, shownCaption;
     std::vector<int> menu;
 

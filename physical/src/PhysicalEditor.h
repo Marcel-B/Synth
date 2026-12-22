@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 #include "PhysicalProcessor.h"
 
@@ -78,7 +79,7 @@ private:
     Section body, tone, filter, env2;
     Section lfo1, lfo2;
     Section controllers, voice, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset;
     std::vector<int> menu;
 

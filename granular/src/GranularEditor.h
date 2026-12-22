@@ -2,6 +2,7 @@
 
 #include "GranularProcessor.h"
 #include "Compact.h"
+#include "Keyboard.h"
 #include "NightCity.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -94,7 +95,7 @@ private:
     Section filter, env1, env2;
     Section lfo1, lfo2;
     Section controllers, voice, effects;
-    juce::MidiKeyboardComponent keyboard;
+    tonwerkui::Keyboard keyboard;
     juce::String shownPreset;
     std::vector<int> menu;
 
