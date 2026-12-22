@@ -166,9 +166,9 @@ private:
     DxProcessor& processor;
     tonwerkui::LookAndFeel lookAndFeel;
 
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" };
-    juce::TextButton next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" };
+    tonwerkui::StepButton next { ">" };
     juce::TextButton sysexButton;
     juce::Label message;
 

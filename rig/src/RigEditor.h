@@ -53,7 +53,7 @@ private:
     RigProcessor& rig;
     tonwerkui::InnerHeaders innerHeaders;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
+    tonwerkui::SoundMenu presets;
     ChainButton instrumentButton;
     std::array<ChainButton, kSlots> slotButtons;
     std::unique_ptr<juce::AudioProcessorEditor> inner;

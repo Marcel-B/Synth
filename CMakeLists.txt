@@ -139,7 +139,8 @@ if(TONWERK_MAC_STORE)
 endif()
 
 # The Night City look the plugins share: colours, panels, knobs, the oscilloscope (common/).
-set(TONWERK_UI_SOURCES common/NightCity.cpp common/MidiLearn.cpp common/Language.cpp common/English.cpp common/Keyboard.cpp)
+set(TONWERK_UI_SOURCES common/NightCity.cpp common/MidiLearn.cpp common/Language.cpp common/English.cpp common/Keyboard.cpp
+    common/Spoken.cpp)
 if(IOS)
     list(APPEND TONWERK_UI_SOURCES common/DirectTouch.mm)
 endif()

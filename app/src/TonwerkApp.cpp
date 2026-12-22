@@ -316,8 +316,24 @@ public:
 
     void resized() override { list.setBounds(getLocalBounds().reduced(1)); }
 
+    /** Takes a screen reader to the sound chosen, once the list is open. */
+    void focusChosen()
+    {
+        list.setTitle(tonwerkui::tr("Klänge"));
+        if (auto* handler = list.getAccessibilityHandler())
+            for (auto* row : handler->getChildren())
+                if (row->getCurrentState().isSelected())
+                    return row->grabFocus();
+    }
+
 private:
     int getNumRows() override { return processor != nullptr ? processor->getNumPrograms() : 0; }
+
+    /** For screen readers, which hear "Row 1" otherwise. */
+    juce::String getNameForRow(int row) override
+    {
+        return processor != nullptr && row < processor->getNumPrograms() ? processor->getProgramName(row) : juce::String();
+    }
 
     void paintListBoxItem(int row, juce::Graphics& g, int width, int height, bool selected) override
     {
@@ -335,9 +351,13 @@ private:
         g.fillRect(0, height - 1, width, 1);
     }
 
-    void listBoxItemClicked(int row, const juce::MouseEvent&) override
+    void listBoxItemClicked(int row, const juce::MouseEvent&) override { choose(row); }
+    // What VoiceOver's double tap on a line comes in as.
+    void returnKeyPressed(int row) override { choose(row); }
+
+    void choose(int row)
     {
-        if (processor != nullptr)
+        if (processor != nullptr && juce::isPositiveAndBelow(row, processor->getNumPrograms()))
             processor->setCurrentProgram(row);
     }
 
@@ -350,6 +370,8 @@ class Chooser : public juce::Component
 {
 public:
     std::function<void(int)> onChoose;
+    /** Told when it opens or closes. */
+    std::function<void(bool)> onShow;
 
     Chooser()
     {
@@ -369,12 +391,25 @@ public:
     void open(int current)
     {
         for (int i = 0; i < tiles.size(); ++i)
+        {
             tiles[i]->setColour(juce::TextButton::textColourOffId, i == current ? colours::yellow : colours::text);
+            // The colour in words.
+            tiles[i]->setTitle(tiles[i]->getButtonText() + (i == current ? ", " + tonwerkui::tr("ausgewählt") : juce::String()));
+        }
         setVisible(true);
         toFront(false);
+        if (auto* tile = tiles[current])
+            if (auto* handler = tile->getAccessibilityHandler())
+                handler->grabFocus();
     }
 
     void paint(juce::Graphics& g) override { g.fillAll(colours::background.withAlpha(0.94f)); }
+
+    void visibilityChanged() override
+    {
+        if (onShow)
+            onShow(isVisible());
+    }
 
     // A tap beside the tiles closes it without a change.
     void mouseDown(const juce::MouseEvent&) override { setVisible(false); }
@@ -595,7 +630,11 @@ public:
         setup.onClick = [this] { openSetup(); };
         addChildComponent(setup);
         showSounds.setClickingTogglesState(true);
-        showSounds.onClick = [this] { resized(); };
+        showSounds.onClick = [this] {
+            resized();
+            if (sounds.isVisible())
+                sounds.focusChosen();
+        };
         addChildComponent(showSounds);
         addChildComponent(sounds);
         previousSound.onClick = [this] { stepSound(-1); };
@@ -636,6 +675,12 @@ public:
 
         addAndMakeVisible(frame);
         chooser.onChoose = [this](int index) { choose(index); };
+        // What lies under the tiles is out of a finger's reach, and so it is for a screen reader.
+        chooser.onShow = [this](bool open) {
+            for (auto* child : getChildren())
+                if (child != &chooser)
+                    child->setAccessible(! open);
+        };
         addChildComponent(chooser);
 
         // The audio device opens once the window has drawn: when iPadOS's audio was stuck (Marcel's iPad, until a
@@ -1081,6 +1126,7 @@ private:
         processor->setCurrentProgram((processor->getCurrentProgram() + by + count) % count);
         sounds.show(processor.get());
         readSound();
+        juce::AccessibilityHandler::postAnnouncement(soundName, juce::AccessibilityHandler::AnnouncementPriority::medium);
     }
 
     /** The sound the instrument plays, for the bar: the host program's name, where there is more than one. */
@@ -1093,6 +1139,7 @@ private:
         {
             soundName = name;
             repaint(soundArea);
+            nameChosen();
         }
     }
 
@@ -1152,6 +1199,14 @@ private:
                 devices.setMidiInputDeviceEnabled(device.identifier, true);
     }
 
+    /** The plugin and the sound are written in the bar, where no screen reader finds them: their buttons say them. */
+    void nameChosen()
+    {
+        const auto plugin = current >= 0 ? catalogue()[(size_t) current].name : juce::String();
+        railPicker.setTitle(tonwerkui::spokenName(tonwerkui::tr("Plugin wählen"), plugin));
+        showSounds.setTitle(tonwerkui::spokenName(tonwerkui::tr("Klänge"), soundName));
+    }
+
     // A keyboard plugged in or paired later plays too.
     /** The app's own texts; the plugin's frame changes the language, the app follows it here. */
     void label()
@@ -1160,8 +1215,7 @@ private:
         showKeyboard.setButtonText(tonwerkui::tr("Tasten"));
         input.setButtonText(tonwerkui::tr("Eingang"));
         // The buttons with signs have no text, and VoiceOver passes over a button without a name.
-        railPicker.setTitle(tonwerkui::tr("Plugin wählen"));
-        showSounds.setTitle(tonwerkui::tr("Klänge"));
+        nameChosen();
         previousSound.setTitle(tonwerkui::tr("Voriger Klang"));
         nextSound.setTitle(tonwerkui::tr("Nächster Klang"));
         railKeys.setTitle(tonwerkui::tr("Tasten"));

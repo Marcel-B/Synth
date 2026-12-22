@@ -353,7 +353,7 @@ DxEditor::DxEditor(DxProcessor& owner)
     next.setConnectedEdges(juce::Button::ConnectedOnLeft);
     sysexButton.setButtonText(tr("SysEx laden"));
     sysexButton.onClick = [this] { importSysex(); };
-    for (auto* button : { &previous, &next, &sysexButton })
+    for (auto* button : std::initializer_list<juce::Button*> { &previous, &next, &sysexButton })
         addAndMakeVisible(*button);
     message.setFont(mono(11.0f));
     message.setColour(juce::Label::textColourId, cyan.withAlpha(0.8f));
@@ -643,6 +643,7 @@ DxAlgorithmScreen::DxAlgorithmScreen(DxProcessor& processor) : synth(processor),
     };
     addAndMakeVisible(load);
     imported.setTextWhenNothingSelected(tr("SysEx-Klänge"));
+    imported.setTitle(tr("SysEx-Klänge"));
     imported.onChange = [this] {
         const int index = imported.getSelectedId() - 1;
         if (juce::isPositiveAndBelow(index, (int) importedPatches.size()))

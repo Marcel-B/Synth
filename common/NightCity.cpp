@@ -4,6 +4,8 @@
 #include "MidiLearn.h"
 #include "Platform.h"
 
+#include <map>
+
 namespace tonwerkui
 {
 using namespace colours;
@@ -337,10 +339,10 @@ namespace
  * A knob whose right click opens the MIDI menu instead of turning it. A touch screen has no right click: there a finger
  * held still on the knob for a moment opens it.
  */
-class Knob : public juce::Slider, private juce::Timer
+class Knob : public SpokenSlider, private juce::Timer
 {
 public:
-    Knob() : juce::Slider(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow) {}
+    Knob() : SpokenSlider(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow) {}
     std::function<void()> onMenu;
 
     void mouseDown(const juce::MouseEvent& e) override
@@ -396,9 +398,7 @@ Control::Control(juce::AudioProcessorValueTreeState& s, const juce::String& para
     jassert(parameter != nullptr);
     if (dynamic_cast<juce::AudioParameterBool*>(parameter) != nullptr)
     {
-        // A lit key says on or off by itself; the word stays for screen readers.
         toggle = std::make_unique<juce::ToggleButton>();
-        toggle->setTitle(label + " " + tr("an"));
         addAndMakeVisible(*toggle);
         toggleAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(state, parameterId, *toggle);
     }
@@ -431,6 +431,7 @@ Control::Control(juce::AudioProcessorValueTreeState& s, const juce::String& para
         addAndMakeVisible(*slider);
         sliderAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(state, parameterId, *slider);
     }
+    setPanel({});
     width = slotCount > 0 ? slotCount : (menu != nullptr ? 2 : 1);
     if (auto* learn = MidiLearn::of(state); learn != nullptr && slider != nullptr)
     {
@@ -443,6 +444,15 @@ Control::~Control()
 {
     if (auto* learn = MidiLearn::of(state))
         learn->removeChangeListener(this);
+}
+
+void Control::setPanel(const juce::String& panel)
+{
+    // A lit key says on or off by itself; the word is there for screen readers.
+    if (toggle != nullptr)
+        nameForReaders(*toggle, spokenName(label + " " + tr("an"), panel), &name);
+    else
+        nameForReaders(menu != nullptr ? static_cast<juce::Component&>(*menu) : *slider, spokenName(label, panel), &name);
 }
 
 void Control::showMapping()
@@ -521,6 +531,7 @@ Section::Section(juce::AudioProcessorValueTreeState& state, const juce::String& 
                 switchIds.addIfNotAlreadyThere(item.when);
         }
     }
+    nameControls();
     for (const auto& id : switchIds)
     {
         auto* parameter = state.getParameter(id);
@@ -537,9 +548,35 @@ Section::Section(juce::AudioProcessorValueTreeState& state, const juce::String& 
     {
         power = std::make_unique<juce::ToggleButton>();
         power->setTooltip(tr("Ein/Aus"));
+        nameForReaders(*power, title + " " + tr("an"));
         addAndMakeVisible(*power);
         powerAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(state, powerId, *power);
     }
+}
+
+void Section::nameControls()
+{
+    std::map<juce::String, int> uses;
+    for (const auto& row : items)
+        for (const auto& item : row)
+            ++uses[item.label];
+    juce::String before;
+    for (std::size_t r = 0; r < items.size(); ++r)
+        for (std::size_t i = 0; i < items[r].size(); ++i)
+        {
+            auto panel = title;
+            if (uses[items[r][i].label] > 1)
+            {
+                // The second "Menge" belongs to the menu it stands behind, or else to what its row starts with.
+                auto owner = i > 0 ? items[r].front().label : before;
+                for (std::size_t k = 0; k < i; ++k)
+                    if (controls[r][k]->isMenu())
+                        owner = items[r][k].label;
+                panel = spokenName(owner, title);
+            }
+            controls[r][i]->setPanel(panel);
+            before = items[r][i].label;
+        }
 }
 
 std::vector<std::pair<int, int>> Section::places(std::size_t row) const

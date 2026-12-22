@@ -117,7 +117,7 @@ private:
     juce::TextButton analogButton { "Analog" };
     juce::TextButton fmButton { "FM" };
     std::unique_ptr<juce::ParameterAttachment> engineAttachment;
-    juce::ComboBox presets;
+    tonwerkui::SoundMenu presets;
     juce::TextButton tonwerkButton;
     juce::TextButton importButton;
     juce::TextButton exportButton;

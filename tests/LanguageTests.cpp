@@ -36,6 +36,7 @@
 #include "Keyboard.h"
 #include "Language.h"
 #include "Platform.h"
+#include "Spoken.h"
 #include "WavetableProcessor.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -43,6 +44,8 @@
 #include <functional>
 #include <regex>
 #include <memory>
+#include <set>
+#include <vector>
 
 namespace
 {
@@ -76,6 +79,21 @@ void collectTexts(juce::Component& root, juce::StringArray& texts)
         texts.add(tip->getTooltip());
     for (auto* child : root.getChildren())
         collectTexts(*child, texts);
+}
+
+/** The knobs, menus and buttons under `root` that a screen reader reaches, but those inside a knob or menu. */
+void collectControls(juce::Component& root, std::vector<juce::Component*>& controls)
+{
+    for (auto* child : root.getChildren())
+    {
+        if (! child->isVisible() || ! child->isAccessible())
+            continue;
+        if (dynamic_cast<juce::Slider*>(child) != nullptr || dynamic_cast<juce::ComboBox*>(child) != nullptr
+            || dynamic_cast<juce::Button*>(child) != nullptr)
+            controls.push_back(child);
+        else
+            collectControls(*child, controls);
+    }
 }
 
 juce::MidiKeyboardComponent* findKeyboard(juce::Component& root)
@@ -137,6 +155,27 @@ class LanguageTests : public juce::UnitTest
 {
 public:
     LanguageTests() : juce::UnitTest("Language", "Language") {}
+
+    /** Every control a screen reader reaches in `editor` has a name of its own and is one stop. */
+    void checkNames(juce::Component& editor, const juce::String& where)
+    {
+        std::vector<juce::Component*> controls;
+        collectControls(editor, controls);
+        std::set<juce::String> names;
+        for (auto* control : controls)
+        {
+            auto name = control->getTitle();
+            if (auto* button = dynamic_cast<juce::Button*>(control); button != nullptr && name.isEmpty())
+                name = button->getButtonText();
+            expect(name.containsAnyOf("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+                   where + "a control without a name, \"" + name + "\", " + control->getBounds().toString() + " in "
+                       + control->getParentComponent()->getBounds().toString());
+            expect(name.isEmpty() || names.insert(name).second, where + "two controls called " + name);
+            if (dynamic_cast<juce::Slider*>(control) != nullptr)
+                for (auto* child : control->getChildren())
+                    expect(! child->isAccessible(), where + name + " has its value as a stop of its own");
+        }
+    }
 
     void runTest() override
     {
@@ -274,6 +313,50 @@ public:
             expect(handler->isIgnored(), juce::String(plugin) + ": its cut off keyboard is still there");
         }
         expect(keyboards >= 11, "only " + juce::String(keyboards) + " keyboards found");
+
+        beginTest("Every control has a name for screen readers, no two the same, and is one stop");
+        for (const auto& [plugin, make] : plugins())
+            for (const bool compact : { false, true })
+            {
+                const auto processor = make();
+                if (! processor->hasEditor())
+                    continue;
+                std::unique_ptr<juce::AudioProcessorEditor> editor(processor->createEditor());
+                if (auto* frame = dynamic_cast<tonwerkui::HostFrame*>(editor.get()); frame != nullptr && compact)
+                    frame->setCompact(true);
+                const auto where = juce::String(plugin) + (compact ? " (compact)" : "") + ": ";
+                checkNames(*editor, where);
+                // The pages behind the other tabs.
+                std::vector<juce::Component*> controls;
+                collectControls(*editor, controls);
+                for (auto* control : controls)
+                    if (auto* tab = dynamic_cast<juce::Button*>(control);
+                        compact && tab != nullptr && tab->getRadioGroupId() == 1 && tab->onClick)
+                    {
+                        tab->onClick();
+                        checkNames(*editor, where + tab->getButtonText() + ": ");
+                    }
+            }
+
+        beginTest("A swipe moves a slider a fiftieth of its travel, wherever it stands");
+        {
+            tonwerkui::SpokenSlider cutoff;
+            cutoff.setNormalisableRange({ 20.0, 20000.0, 1.0, 0.25 });
+            cutoff.setValue(20.0);
+            const auto handler = cutoff.createAccessibilityHandler();
+            auto* value = handler->getValueInterface();
+            int swipes = 0;
+            for (double before = -1.0; cutoff.getValue() > before && swipes < 1000; ++swipes)
+            {
+                before = cutoff.getValue();
+                value->setValue(std::min(before + value->getRange().getInterval(), value->getRange().getMaximumValue()));
+            }
+            expectEquals(cutoff.getValue(), 20000.0);
+            expect(swipes >= 40 && swipes <= 60, juce::String(swipes) + " swipes from end to end");
+            tonwerkui::SpokenSlider few;
+            few.setRange(0.0, 7.0, 1.0);
+            expectEquals(few.createAccessibilityHandler()->getValueInterface()->getRange().getInterval(), 1.0);
+        }
 
         for (const auto& [plugin, make] : plugins())
         {

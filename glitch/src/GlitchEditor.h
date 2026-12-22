@@ -21,7 +21,8 @@ public:
 class Control : public juce::Component
 {
 public:
-    Control(juce::AudioProcessorValueTreeState& state, const juce::String& parameterId, const juce::String& label);
+    Control(juce::AudioProcessorValueTreeState& state, const juce::String& parameterId, const juce::String& label,
+            const juce::String& panel);
     void resized() override;
 
 private:

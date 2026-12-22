@@ -323,6 +323,8 @@ private:
         // So the host's own menu (Logic's above the plugin) shows the sound chosen here.
         processor.updateHostDisplay(juce::AudioProcessor::ChangeDetails().withProgramChanged(true));
         read();
+        // The name is only written in the bar, so a screen reader is told what the arrows chose.
+        juce::AccessibilityHandler::postAnnouncement(sound, juce::AccessibilityHandler::AnnouncementPriority::medium);
     }
 
     void timerCallback() override { read(); }

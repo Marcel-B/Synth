@@ -56,7 +56,7 @@ public:
 private:
     juce::Label number;
     juce::ComboBox source, target;
-    juce::Slider amount;
+    tonwerkui::SpokenSlider amount;
     juce::ToggleButton bipolar;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> sourceAttachment, targetAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> amountAttachment;
@@ -96,8 +96,8 @@ private:
 
     WavetableProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
     OscillatorSection oscA, oscB;
     Section sub, noise, filter, distortion, master;
     Section env1, env2, env3, macros;

@@ -86,8 +86,8 @@ private:
 
     BassProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
     tonwerkui::ScopeView scope;
     DisplaySection<WaveView> oscillator;
     DisplaySection<ResponseView> filter;

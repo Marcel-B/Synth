@@ -90,6 +90,8 @@ public:
             {
                 entry.leaves.push_back(addPage(state, choice, true));
                 auto* button = entry.buttons.add(new Tab(tr(choice.title)));
+                // A choice may be a mere number or called as its tab; a screen reader hears which tab's page it is.
+                button->setTitle(tr(choice.title) + ", " + tr("Seite in") + " " + tr(described.title));
                 const int chosen = entry.buttons.size() - 1;
                 button->setClickingTogglesState(true);
                 button->setRadioGroupId(2 + index);
@@ -103,6 +105,8 @@ public:
             }
 
             auto* tab = tabs.add(new Tab(tr(described.title)));
+            // A page may be called as a knob on it (Reese, FM).
+            tab->setTitle(tr(described.title) + ", " + tr("Seite|Reiter"));
             tab->setClickingTogglesState(true);
             tab->setRadioGroupId(1);
             tab->setColour(juce::TextButton::buttonOnColourId, colours::panel);
@@ -486,8 +490,8 @@ private:
     juce::String title;
     juce::Rectangle<int> titleArea;
     juce::OwnedArray<Tab> tabs;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    SoundMenu presets;
+    StepButton previous { "<" }, next { ">" };
     juce::Viewport view;
     juce::Component canvas;
     std::vector<std::unique_ptr<Page>> pages;

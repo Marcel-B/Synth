@@ -34,8 +34,8 @@ private:
 
     NeuroProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
     tonwerkui::ScopeView scope;
     Section oscillator, fm, filter;
     Section ampEnvelope, modEnvelope, output;

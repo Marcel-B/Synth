@@ -149,6 +149,11 @@ ModRow::ModRow(juce::AudioProcessorValueTreeState& state, int slot)
     number.setColour(juce::Label::textColourId, yellow);
     addAndMakeVisible(number);
 
+    const auto place = "Modulation " + juce::String(slot);
+    tonwerkui::nameForReaders(source, tonwerkui::spokenName(tr("Quelle"), place), &number);
+    tonwerkui::nameForReaders(target, tonwerkui::spokenName(tr("Ziel"), place));
+    tonwerkui::nameForReaders(amount, tonwerkui::spokenName(tr("Menge"), place));
+    tonwerkui::nameForReaders(bipolar, tonwerkui::spokenName("Bipolar", place));
     fill(source, state, base + "Source");
     fill(target, state, base + "Target");
     for (auto* box : { &source, &target })

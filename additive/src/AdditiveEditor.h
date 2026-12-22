@@ -65,8 +65,8 @@ private:
 
     AdditiveProcessor& synth;
     tonwerkui::LookAndFeel lookAndFeel;
-    juce::ComboBox presets;
-    juce::TextButton previous { "<" }, next { ">" };
+    tonwerkui::SoundMenu presets;
+    tonwerkui::StepButton previous { "<" }, next { ">" };
     SpectrumSection spectrum;
     Section colour;
     Section filter, spectralEnvelope, amp, tone;

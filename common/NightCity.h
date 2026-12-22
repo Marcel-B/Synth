@@ -3,6 +3,7 @@
 #include "Language.h"
 #include "Platform.h"
 #include "ScopeBuffer.h"
+#include "Spoken.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -115,6 +116,9 @@ public:
      */
     void showMidiMenu();
     juce::String shownName() const { return name.getText(); }
+    /** Screen readers hear the panel the control belongs to after its name. */
+    void setPanel(const juce::String& panel);
+    bool isMenu() const { return menu != nullptr; }
 
 private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override { showMapping(); }
@@ -198,6 +202,8 @@ private:
     /** Each control's place in its row, in slots from the left, and its width; a pair taking turns shares one. */
     std::vector<std::pair<int, int>> places(std::size_t row) const;
     int rowSlots(std::size_t row) const;
+    /** Tells screen readers each control's panel, and of two with one name which is which. */
+    void nameControls();
 
     juce::String title;
     Display display;
